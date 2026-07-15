@@ -1,0 +1,21 @@
+# Large local knowledge bases and private learner data
+gaia_demo_db/
+gaia_memory.db
+*.sqlite
+*.sqlite3
+
+# Local models, generated files, and Python cache
+models/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Private planning material is intentionally kept off the public repository.
+GAIA_AI_Avatar_Architecture_v1.md
+Kickstarter_Campaign_Pitch_v1.md
+
+# Do not publish the rejected early 3D blockout; publish approved concept art only.
+assets/thrain/thrain_ironfist_base_v1.blend
+assets/thrain/create_thrain_base.py
+*.blend1

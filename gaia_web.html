@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GAIA | Create Your AI Teacher</title>
+  <style>
+    :root { color-scheme: dark; --ink:#eaf2ec; --muted:#a9b9ae; --forest:#10251d; --panel:#162d23; --line:#315442; --gold:#e6bd68; --glow:#8ac6a0; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; color:var(--ink); background:radial-gradient(circle at 20% 0%,#214c38 0,transparent 35%),linear-gradient(145deg,#07110d,#10251d 65%,#0b1712); }
+    main { width:min(880px,calc(100% - 32px)); margin:0 auto; padding:38px 0 60px; }
+    header { text-align:center; margin-bottom:28px; }
+    .eyebrow { color:var(--gold); text-transform:uppercase; font-size:.75rem; letter-spacing:.18em; font-weight:700; }
+    h1 { font-family:Georgia,serif; font-size:clamp(2.2rem,6vw,4.4rem); line-height:1; margin:8px 0; letter-spacing:.04em; }
+    h2 { font-family:Georgia,serif; font-size:1.7rem; margin:0 0 8px; }
+    p { color:var(--muted); margin:0 0 18px; }
+    .panel { background:rgba(22,45,35,.92); border:1px solid var(--line); border-radius:18px; padding:clamp(20px,5vw,38px); box-shadow:0 20px 60px #0007; }
+    .step { display:none; } .step.active { display:block; }
+    label { display:block; font-weight:700; margin:20px 0 7px; } input, textarea { width:100%; border:1px solid #4a6d58; border-radius:10px; background:#0c1c15; color:var(--ink); padding:12px 14px; font:inherit; } textarea { min-height:95px; resize:vertical; }
+    button { border:0; border-radius:10px; padding:12px 18px; background:var(--gold); color:#1c170d; font:700 1rem/1 system-ui,sans-serif; cursor:pointer; } button:hover { filter:brightness(1.08); } button:disabled { opacity:.65; cursor:wait; }
+    .notice { min-height:1.5em; margin-top:16px; color:var(--glow); } .notice.error { color:#ff9f9f; }
+    .avatar { display:grid; grid-template-columns:140px 1fr; gap:26px; align-items:center; } .sigil { display:grid; place-items:center; width:140px; height:140px; border:2px solid var(--gold); border-radius:50%; color:var(--gold); font:64px Georgia,serif; background:#0c1c15; box-shadow:inset 0 0 30px #e6bd6822; }
+    .stats { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0; } .tag { padding:4px 9px; border:1px solid var(--line); border-radius:100px; color:var(--glow); font-size:.82rem; }
+    .bio { white-space:pre-wrap; } .chat { margin-top:30px; border-top:1px solid var(--line); padding-top:24px; } .messages { min-height:130px; max-height:400px; overflow:auto; padding:5px 0; } .message { margin:12px 0; padding:12px 14px; border-radius:10px; background:#0c1c15; } .message strong { color:var(--gold); } .message.user { background:#294a38; } .chat-form { display:flex; gap:10px; margin-top:14px; } .chat-form input { flex:1; }
+    .sources { color:var(--muted); font-size:.78rem; margin-top:8px; } .hidden { display:none; }
+    @media(max-width:560px){ .avatar{grid-template-columns:1fr;text-align:center}.sigil{margin:auto}.chat-form{flex-direction:column}.chat-form button{min-height:46px} }
+  </style>
+</head>
+<body>
+  <main>
+    <header><div class="eyebrow">4Core Labs · Local AI Education</div><h1>GAIA</h1><p>Create an AI teacher shaped around the way you learn.</p></header>
+    <section class="panel">
+      <div class="step active" id="welcome"><h2>Meet your future teacher</h2><p>GAIA will ask five questions, then create a fantasy teacher with a teaching style tailored to you. This demo runs on your local machine.</p><label for="username">What should your teacher call you?</label><input id="username" maxlength="80" placeholder="Your name"><p class="notice" id="welcomeNotice"></p><button id="start">Begin the study</button></div>
+      <div class="step" id="study"><div class="eyebrow" id="progress">Question 1 of 5</div><h2 id="question"></h2><label class="hidden" for="answer">Your answer</label><textarea id="answer" placeholder="Tell GAIA a little about yourself..."></textarea><p class="notice" id="studyNotice"></p><button id="next">Continue</button></div>
+      <div class="step" id="creating"><h2>GAIA is creating your teacher…</h2><p>It is choosing a personality, teaching style, knowledge focus, and greeting based on your answers.</p><p class="notice">This may take a moment while the local AI thinks.</p></div>
+      <div class="step" id="result"><div class="avatar"><div class="sigil" id="initial">G</div><div><div class="eyebrow">Your AI teacher</div><h2 id="avatarName"></h2><div class="stats"><span class="tag" id="race"></span><span class="tag" id="archetype"></span></div><p class="bio" id="bio"></p></div></div><div class="stats" id="traits"></div><p><strong>Teaching style:</strong> <span id="style"></span></p><p><strong>Knowledge focus:</strong> <span id="focus"></span></p><div class="message"><strong id="greetingName"></strong><span id="greeting"></span></div><div class="chat"><h2>Ask your teacher</h2><p>Your teacher keeps recent conversation context and saves your learning preferences locally. You can inspect or delete those memories.</p><button type="button" id="showMemory">View saved memory</button><button type="button" id="eraseAvatar">Erase this avatar</button><div class="messages" id="memories"></div><div class="messages" id="messages"></div><form class="chat-form" id="chatForm"><input id="message" required placeholder="Ask a question…"><button>Send</button></form><p class="notice" id="chatNotice"></p></div></div>
+    </section>
+  </main>
+  <script>
+    const questions = []; let answers = [], index = 0, sessionId = null, avatarId = null;
+    const $ = id => document.getElementById(id);
+    const show = id => document.querySelectorAll('.step').forEach(e => e.classList.toggle('active', e.id === id));
+    const notice = (id, text='', error=false) => { const el=$(id); el.textContent=text; el.className='notice'+(error?' error':''); };
+    async function api(url, options) { const r=await fetch(url, options); const d=await r.json(); if(!r.ok || d.error) throw new Error(d.error || 'Request failed'); return d; }
+    $('start').onclick = async () => { const name=$('username').value.trim(); if(!name) return notice('welcomeNotice','Please enter a name to continue.',true); try { const data=await api('/api/study/questions'); questions.push(...data.questions); $('question').textContent=questions[0]; show('study'); $('answer').focus(); } catch(e) { notice('welcomeNotice',e.message,true); } };
+    $('next').onclick = async () => { const value=$('answer').value.trim(); if(!value) return notice('studyNotice','Please answer before continuing.',true); answers.push(value); index++; $('answer').value=''; notice('studyNotice'); if(index < questions.length) { $('progress').textContent=`Question ${index+1} of ${questions.length}`; $('question').textContent=questions[index]; $('answer').focus(); return; } show('creating'); try { const data=await api('/api/study/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('username').value.trim(),answers})}); sessionId=data.session_id; avatarId=data.avatar_id; localStorage.setItem('gaia_avatar_id',avatarId); renderAvatar(data.avatar); show('result'); } catch(e) { show('study'); notice('studyNotice',`Avatar creation failed: ${e.message}`,true); } };
+    function renderAvatar(a) { $('avatarName').textContent=a.name || 'Unnamed Teacher'; $('initial').textContent=(a.name||'G')[0].toUpperCase(); $('race').textContent=a.race||'Unknown race'; $('archetype').textContent=a.archetype||'Teacher'; $('bio').textContent=a.bio||''; $('style').textContent=a.teaching_style||''; $('focus').textContent=a.knowledge_focus||''; $('greetingName').textContent=(a.name||'Your teacher')+': '; $('greeting').textContent=a.greeting||''; $('traits').innerHTML=(a.traits||[]).map(t=>`<span class="tag"></span>`).join(''); [...$('traits').children].forEach((e,i)=>e.textContent=a.traits[i]); }
+    $('chatForm').onsubmit = async e => { e.preventDefault(); const input=$('message'), text=input.value.trim(); if(!text) return; const send=e.target.querySelector('button'); input.value=''; addMessage('You',text,'user'); send.disabled=true; notice('chatNotice','Searching the local knowledge base…'); try { const d=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:sessionId,message:text})}); addMessage(d.avatar_name,d.answer); if(d.sources?.length) { const s=document.createElement('div'); s.className='sources'; s.textContent='Knowledge retrieved: '+d.sources.join(', '); $('messages').append(s); } notice('chatNotice'); } catch(err) { notice('chatNotice',err.message,true); } finally { send.disabled=false; input.focus(); } };
+    function addMessage(who,text,kind='') { const e=document.createElement('div'); e.className='message '+kind; const strong=document.createElement('strong'); strong.textContent=who+': '; e.append(strong,document.createTextNode(text)); $('messages').append(e); e.scrollIntoView({block:'end'}); }
+    $('showMemory').onclick = async () => { try { const data=await api(`/api/memory/${sessionId}`); const box=$('memories'); box.replaceChildren(); data.memories.forEach(m => { const row=document.createElement('div'); row.className='message'; row.textContent=m.content; const remove=document.createElement('button'); remove.textContent='Forget'; remove.style.marginLeft='12px'; remove.onclick=async()=>{ await api(`/api/memory/${sessionId}/${m.id}`,{method:'DELETE'}); $('showMemory').click(); }; row.append(remove); box.append(row); }); if(!data.memories.length) box.textContent='No long-term memories saved yet.'; } catch(e) { notice('chatNotice',e.message,true); } };
+    $('eraseAvatar').onclick = async () => { if(!confirm('Erase this avatar, its conversations, and its saved memories from this computer?')) return; try { await api(`/api/avatar/${sessionId}`,{method:'DELETE'}); localStorage.removeItem('gaia_avatar_id'); location.reload(); } catch(e) { notice('chatNotice',e.message,true); } };
+    (async () => { const saved=localStorage.getItem('gaia_avatar_id'); if(!saved) return; try { const data=await api(`/api/avatar/${saved}/restore`,{method:'POST'}); sessionId=data.session_id; avatarId=data.avatar_id; renderAvatar(data.avatar); show('result'); } catch(e) { localStorage.removeItem('gaia_avatar_id'); } })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+fastapi>=0.139
+uvicorn>=0.51
+requests>=2.33
+chromadb>=1.5
+sentence-transformers>=5.6
+PyMuPDF>=1.28
